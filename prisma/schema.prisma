@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  clerkId      String         @unique
+  email        String         @unique
+  plan         String         @default("free") // "free" | "pro"
+  stripeCustomerId String?    @unique
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  sessions     FocusSession[]
+  studyPlans   StudyPlan[]
+  tasks        Task[]
+}
+
+model FocusSession {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  durationMinutes Int
+  sessionType     String   // "focus" | "short_break" | "long_break"
+  taskLabel       String?  // optional — set when started from AI planner
+  completedAt     DateTime @default(now())
+}
+
+model Task {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  createdAt DateTime @default(now())
+}
+
+model StudyPlan {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blocks    Json     // array of { taskLabel, durationMinutes, type }
+  createdAt DateTime @default(now())
+}
